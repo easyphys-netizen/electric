@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Электрик-Герой</title>
+  <style>
+    :root{
+      --bg:#0b1220;--panel:#121b2e;--panel2:#18233a;--line:#8fa4bf;--text:#eaf1ff;--muted:#97a9c4;
+      --blue:#60a5fa;--green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--slotS:#fcd34d;--slotP:#86efac;
+      --r:18px;--shadow:0 14px 30px rgba(0,0,0,.28)
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;padding:14px;font-family:Inter,Arial,sans-serif;color:var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(96,165,250,.15), transparent 26%),
+        radial-gradient(circle at 90% 0%, rgba(34,197,94,.10), transparent 24%),
+        linear-gradient(180deg,#09101c,#0d1526);
+    }
+    .app{
+      max-width:1320px;margin:0 auto;background:rgba(11,18,32,.86);
+      border:1px solid rgba(255,255,255,.08);border-radius:26px;overflow:hidden;
+      box-shadow:var(--shadow);position:relative
+    }
+    .flash-ok::after,.flash-bad::after{
+      content:"";position:absolute;inset:0;pointer-events:none;animation:flash .8s ease
+    }
+    .flash-ok::after{background:rgba(34,197,94,.18)}
+    .flash-bad::after{background:rgba(239,68,68,.18)}
+    @keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+
+    .topbar,.footer{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
+    .topbar{background:rgba(18,27,46,.95);border-bottom:1px solid rgba(255,255,255,.07)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;
+      background:linear-gradient(135deg,#60a5fa,#2563eb)
+    }
+    .title{font-size:24px;font-weight:900}
+    .sub{font-size:13px;color:var(--muted)}
+    .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .pill{
+      padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.08);font-size:14px;white-space:nowrap
+    }
+    .progress{width:250px;height:14px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08)}
+    .fill{height:100%;width:0;background:linear-gradient(90deg,#34d399,#60a5fa);transition:width .3s}
+    .low{color:#fca5a5;font-weight:800}
+
+    .main{display:grid;grid-template-columns:minmax(640px,1fr) 340px;gap:16px;padding:16px}
+    .card{
+      background:linear-gradient(180deg,rgba(24,35,58,.98),rgba(18,27,46,.96));
+      border:1px solid rgba(255,255,255,.08);border-radius:var(--r)
+    }
+    .story{display:flex;gap:14px;padding:16px;margin-bottom:16px}
+    .avatar{
+      width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;
+      background:linear-gradient(135deg,#f59e0b,#fb7185);flex:0 0 auto
+    }
+    .story small{display:block;color:#bfdbfe;font-weight:800;margin-bottom:8px}
+    .story-full{
+      font-size:16px;line-height:1.55;font-weight:700;white-space:normal
+    }
+
+    .board{padding:16px}
+    .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .badge{
+      padding:10px 14px;border-radius:999px;background:rgba(96,165,250,.12);
+      border:1px solid rgba(96,165,250,.26);font-weight:800
+    }
+    .scene{
+      min-height:430px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.08)
+    }
+    svg{display:block;width:100%;height:100%}
+    .feedback{
+      min-height:68px;margin-top:12px;padding:14px 16px;border-radius:16px;line-height:1.5;
+      background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)
+    }
+    .feedback.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}
+    .feedback.bad{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.35)}
+    .feedback.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+
+    .side{padding:16px;display:flex;flex-direction:column;gap:12px;height:100%}
+    .side h3{margin:0;font-size:18px}
+    .muted{color:var(--muted);font-size:13px;line-height:1.45}
+    .parts{display:grid;gap:10px}
+    .part{
+      display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;padding:12px;
+      border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+      cursor:pointer;user-select:none;transition:.15s
+    }
+    .part:hover{transform:translateY(-1px);border-color:rgba(96,165,250,.45)}
+    .part.selected{outline:2px solid var(--blue);background:rgba(96,165,250,.10)}
+    .part.used{opacity:.42;pointer-events:none}
+    .part.hint{box-shadow:0 0 0 2px rgba(34,197,94,.9) inset}
+    .icon{
+      width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+      background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)
+    }
+    .ptitle{font-weight:800;font-size:15px;margin-bottom:4px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+    button{
+      border:none;border-radius:14px;padding:12px 16px;color:#fff;font-weight:800;cursor:pointer;transition:.15s
+    }
+    button:hover{transform:translateY(-1px)}
+    .b1{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+    .b2{background:linear-gradient(135deg,#475569,#334155)}
+    .b3{background:linear-gradient(135deg,#f59e0b,#d97706)}
+    .b4{background:linear-gradient(135deg,#22c55e,#16a34a)}
+
+    .footer{font-size:13px;color:var(--muted)}
+    .overlay{
+      position:absolute;inset:0;background:rgba(2,6,23,.8);backdrop-filter:blur(6px);
+      display:none;align-items:center;justify-content:center;padding:18px
+    }
+    .overlay.show{display:flex}
+    .result{
+      width:min(860px,100%);padding:24px;border-radius:24px;background:linear-gradient(180deg,#18233a,#121b2e);
+      border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow)
+    }
+    .result h2{margin:0 0 8px;font-size:34px}
+    .result p{margin:0 0 18px;color:var(--muted);line-height:1.55}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat{padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+    .stat small{display:block;color:var(--muted);margin-bottom:8px}
+    .stat strong{font-size:28px}
+    .journal{margin-top:16px;padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+    .journal h4{margin:0 0 10px;font-size:18px}
+    .jitem{padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);margin-top:8px;line-height:1.45}
+
+    .slot{fill:rgba(255,255,255,.02);stroke-width:3;stroke-dasharray:10 8;rx:12;ry:12;cursor:pointer}
+    .slot.series{stroke:var(--slotS);fill:rgba(252,211,77,.05)}
+    .slot.parallel{stroke:var(--slotP);fill:rgba(134,239,172,.05)}
+    .slot.over,.slot:hover{fill:rgba(96,165,250,.14);stroke:#60a5fa}
+    .slot.locked{stroke-dasharray:none;cursor:default}
+    .txt{fill:#eaf1ff;font-size:16px;font-weight:800}
+    .txt2{fill:#a8b7d3;font-size:14px;font-weight:700}
+    .wire{stroke:var(--line);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .soft{stroke:#5b6b84;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+    @media (max-width:1120px){.main{grid-template-columns:1fr}}
+    @media (max-width:760px){
+      body{padding:8px}.topbar,.footer,.main{padding-left:12px;padding-right:12px}
+      .story-full{font-size:15px}.stats{grid-template-columns:1fr}.progress{width:100%;max-width:320px}
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>
+        <div class="title">Электрик-Герой</div>
+        <div class="sub">Решай задачи по электрическим цепям и помогай Максу чинить город</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="pill" id="levelInfo">Уровень 1 / 5</div>
+      <div class="progress"><div class="fill" id="progressFill"></div></div>
+      <div class="pill" id="timerBox">⏱ 01:30</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div>
+      <div class="card story">
+        <div class="avatar">🧰</div>
+        <div>
+          <small id="storyPlace">Макс на выезде</small>
+          <div id="storyText" class="story-full">Загрузка уровня…</div>
+        </div>
+      </div>
+
+      <div class="card board">
+        <div class="head">
+          <div class="badge" id="sceneBadge">🏫 Школа</div>
+          <div class="muted" id="attemptsInfo">Ошибок: 0 / 3</div>
+        </div>
+        <div class="scene">
+          <svg id="svg" viewBox="0 0 900 470"></svg>
+        </div>
+        <div class="feedback" id="feedback">Выбери деталь справа и перетащи её в слот. Можно и просто кликнуть по детали, а потом по слоту.</div>
+      </div>
+    </div>
+
+    <div class="card side">
+      <div>
+        <h3>Детали <span class="muted" id="partsCount">0 шт.</span></h3>
+        <div class="muted">Сначала прочитай условие, выполни расчёт, затем выбери деталь. Поддерживаются два способа: drag-and-drop и клик по детали → клик по слоту.</div>
+      </div>
+      <div class="parts" id="parts"></div>
+      <div class="controls">
+        <button class="b3" id="hintBtn">Подсказка</button>
+        <button class="b2" id="resetBtn">Сбросить</button>
+        <button class="b1" id="nextBtn" style="display:none">Следующий уровень</button>
+        <button class="b4" id="restartBtn" style="display:none">Начать заново</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Автор проекта: Щербакова Надежда Юрьевна</div>
+    <div id="footerInfo">Рабочая версия с параметрами под будущий редактор</div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="result">
+      <h2 id="resTitle">Город спасён!</h2>
+      <p id="resText"></p>
+      <div class="stats">
+        <div class="stat"><small>Пройдено уровней</small><strong id="st1">0 / 0</strong></div>
+        <div class="stat"><small>С первой попытки</small><strong id="st2">0</strong></div>
+        <div class="stat"><small>Звание</small><strong id="st3">Новичок ⚡</strong></div>
+      </div>
+      <div class="journal">
+        <h4>Дневник электрика</h4>
+        <div id="journal"></div>
+      </div>
+      <div class="controls" style="margin-top:16px">
+        <button class="b4" id="overlayRestart">Пройти ещё раз</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAME_CONFIG = {
+  teacher:{
+    timerEnabled:true,
+    timePerLevel:120,
+    attemptsLimit:3,
+    showExplanationAfterError:true,
+    showHintButton:true,
+    penaltyFreeMode:false,
+    enabledLevelIds:[1,2,3,4,5],
+    finalMessage:"Макс закончил смену и записал в дневник, что ты не просто помог починить цепи города, а решал задачи как настоящий инженер."
+  },
+  ui:{autoNextDelay:1200,lowTime:15}
+};
+
+const LEVELS = [
+  {
+    id:1,
+    place:"Школа",
+    icon:"🏫",
+    title:"Макс в школе",
+    text:"В кабинете физики есть цепь: источник напряжения 12 В, лампа сопротивлением 20 Ом и резистор сопротивлением 40 Ом, соединённые последовательно. Лампа светит слишком тускло. Чтобы увеличить ток в цепи, нужно подключить ещё один резистор параллельно резистору 40 Ом. Определи, какой резистор нужно взять, чтобы эквивалентное сопротивление этого участка стало равно 20 Ом.",
+    explanation:"Для параллельного соединения выполняется формула Rэкв = (R1·R2)/(R1+R2). При Rэкв = 20 Ом и R1 = 40 Ом получаем R2 = 40 Ом. Значит, параллельно нужно подключить резистор 40 Ом.",
+    parts:[
+      {id:"r40",label:"R 40 Ом",desc:"Резистор 40 Ом",type:"res"},
+      {id:"r80",label:"R 80 Ом",desc:"Резистор 80 Ом",type:"res"},
+      {id:"r20",label:"R 20 Ом",desc:"Резистор 20 Ом",type:"res"},
+      {id:"wire",label:"Провод",desc:"Соединительный провод",type:"wire"}
+    ],
+    slots:[{
+      id:"s1",
+      kind:"parallel",
+      accept:"r40",
+      hint:"r40",
+      x:280,
+      y:120,
+      w:140,
+      h:60,
+      draw:{type:"res",x:290,y:150,w:120,label:"R 40 Ом"},
+      ok:"Верно! Параллельно резистору 40 Ом подключён ещё один резистор 40 Ом. Эквивалентное сопротивление участка стало 20 Ом, ток увеличился, лампа светит ярче.",
+      bad:"Неверно. Нужно подобрать такой резистор, чтобы эквивалентное сопротивление параллельного участка стало равно 20 Ом."
+    }],
+    scene(level){
+      const glow = solvedAll(level) ? .95 : .4;
+      return `
+        ${defs()}
+        <text x="50" y="52" class="txt">Источник 12 В → резистор 40 Ом → лампа 20 Ом</text>
+        ${battery(100,235,"12В")}
+        <path class="wire" d="M125 235 H220"/>
+        ${resistor(220,215,140,"40 Ом")}
+        <path class="wire" d="M360 235 H470"/>
+        ${lamp(545,235,glow,"тускло")}
+        <path class="wire" d="M595 235 H730 V330 H100 V235"/>
+        <text x="280" y="108" class="txt2">Параллельная ветвь</text>
+        <path class="soft" d="M250 235 V150 H280"/>
+        <path class="soft" d="M430 235 V150 H420"/>
+      `;
+    }
+  },
+
+  {
+    id:2,
+    place:"Кофейня",
+    icon:"☕",
+    title:"Макс в кофейне",
+    text:"В кофейне нужно подключить декоративную лампу к источнику напряжения 9 В. На лампе указано: рабочее напряжение 3 В, рабочий ток 0,06 А. Чтобы лампа не перегорела, необходимо подобрать добавочный резистор, который включается последовательно с лампой. Определи сопротивление этого резистора.",
+    explanation:"На резисторе должно упасть напряжение 6 В, потому что 9 В − 3 В = 6 В. При токе 0,06 А сопротивление добавочного резистора равно R = U/I = 6/0,06 = 100 Ом. Значит, нужен резистор 100 Ом.",
+    parts:[
+      {id:"r50",label:"R 50 Ом",desc:"Резистор 50 Ом",type:"res"},
+      {id:"r100",label:"R 100 Ом",desc:"Резистор 100 Ом",type:"res"},
+      {id:"r150",label:"R 150 Ом",desc:"Резистор 150 Ом",type:"res"},
+      {id:"wire",label:"Провод",desc:"Соединительный провод",type:"wire"}
+    ],
+    slots:[{
+      id:"s1",
+      kind:"series",
+      accept:"r100",
+      hint:"r100",
+      x:275,
+      y:205,
+      w:150,
+      h:60,
+      draw:{type:"res",x:285,y:235,w:130,label:"R 100 Ом"},
+      ok:"Верно! Добавочный резистор 100 Ом включён последовательно. Теперь на лампе будет её номинальное напряжение 3 В.",
+      bad:"Неверно. Сначала найди напряжение на добавочном резисторе, затем вычисли его сопротивление по формуле R = U/I."
+    }],
+    scene(level){
+      const stable = solvedAll(level);
+      return `
+        ${defs()}
+        <text x="50" y="52" class="txt">Источник 9 В → добавочный резистор → лампа 3 В</text>
+        ${battery(100,235,"9В")}
+        <path class="wire" d="M125 235 H275"/>
+        <path class="wire" d="M425 235 H500"/>
+        ${lamp(575,235,stable ? .72 : 1.05,stable ? "нормально" : "опасно")}
+        <path class="wire" d="M625 235 H735 V330 H100 V235"/>
+        <text x="292" y="190" class="txt2">Последовательный слот</text>
+      `;
+    }
+  },
+
+  {
+    id:3,
+    place:"Фотостудия",
+    icon:"📷",
+    title:"Макс в фотостудии",
+    text:"В фотостудии используется источник напряжения 12 В и лампа сопротивлением 30 Ом. Для мягкого освещения лампа должна работать при токе 0,20 А. Сейчас лампа светит слишком ярко. Нужно подобрать добавочный резистор, который включается последовательно с лампой. Определи его сопротивление.",
+    explanation:"Полное сопротивление цепи должно быть Rобщ = U/I = 12/0,20 = 60 Ом. Сопротивление лампы 30 Ом, значит, сопротивление добавочного резистора равно 60 − 30 = 30 Ом. Нужен резистор 30 Ом.",
+    parts:[
+      {id:"r10",label:"R 10 Ом",desc:"Резистор 10 Ом",type:"res"},
+      {id:"r30",label:"R 30 Ом",desc:"Резистор 30 Ом",type:"res"},
+      {id:"r60",label:"R 60 Ом",desc:"Резистор 60 Ом",type:"res"},
+      {id:"wire",label:"Провод",desc:"Соединительный провод",type:"wire"}
+    ],
+    slots:[{
+      id:"s1",
+      kind:"series",
+      accept:"r30",
+      hint:"r30",
+      x:430,
+      y:205,
+      w:150,
+      h:60,
+      draw:{type:"res",x:440,y:235,w:130,label:"R 30 Ом"},
+      ok:"Верно! Добавочный резистор 30 Ом увеличил общее сопротивление цепи, и ток стал равен 0,20 А.",
+      bad:"Неверно. Сначала найди полное сопротивление цепи по формуле R = U/I, затем вычти сопротивление лампы."
+    }],
+    scene(level){
+      const dim = solvedAll(level);
+      return `
+        ${defs()}
+        <text x="50" y="52" class="txt">Источник 12 В → добавочный резистор → лампа 30 Ом</text>
+        ${battery(100,235,"12В")}
+        <path class="wire" d="M125 235 H220"/>
+        ${resistor(220,215,130,"лампа 30 Ом")}
+        <path class="wire" d="M350 235 H430"/>
+        <path class="wire" d="M580 235 H640"/>
+        ${lamp(710,235,dim ? .35 : .78,dim ? "мягкий свет" : "слишком ярко")}
+        <path class="wire" d="M760 235 H815 V330 H100 V235"/>
+        <text x="448" y="188" class="txt2">Последовательный слот</text>
+      `;
+    }
+  },
+
+  {
+    id:4,
+    place:"Больница",
+    icon:"🏥",
+    title:"Макс в больнице",
+    text:"К источнику напряжения 12 В параллельно подключены две ветви. В первой ветви находится монитор, рассчитанный на 12 В, и он уже работает правильно. Во второй ветви находится лампа, рассчитанная на 6 В, при этом рабочий ток лампы равен 0,30 А. Нужно защитить только лампу, установив добавочный резистор последовательно в её ветвь. Определи сопротивление этого резистора.",
+    explanation:"На добавочном резисторе должно упасть напряжение 6 В, потому что 12 В − 6 В = 6 В. Ток в ветви лампы равен 0,30 А, значит, сопротивление резистора равно R = U/I = 6/0,30 = 20 Ом. Нужен резистор 20 Ом.",
+    parts:[
+      {id:"r10",label:"R 10 Ом",desc:"Резистор 10 Ом",type:"res"},
+      {id:"r20",label:"R 20 Ом",desc:"Резистор 20 Ом",type:"res"},
+      {id:"r30",label:"R 30 Ом",desc:"Резистор 30 Ом",type:"res"},
+      {id:"wire",label:"Провод",desc:"Соединительный провод",type:"wire"}
+    ],
+    slots:[{
+      id:"s1",
+      kind:"series",
+      accept:"r20",
+      hint:"r20",
+      x:495,
+      y:285,
+      w:145,
+      h:58,
+      draw:{type:"res",x:505,y:314,w:125,label:"R 20 Ом"},
+      ok:"Верно! В ветви лампы установлен резистор 20 Ом, поэтому на лампе будет рабочее напряжение 6 В.",
+      bad:"Неверно. Менять нужно только ветвь лампы. Найди напряжение на резисторе и используй формулу R = U/I."
+    }],
+    scene(level){
+      const ok = solvedAll(level);
+      return `
+        ${defs()}
+        <text x="50" y="52" class="txt">Источник 12 В: монитор и лампа подключены параллельно</text>
+        ${battery(100,245,"12В",150,340)}
+        <path class="wire" d="M125 185 H780"/>
+        <path class="wire" d="M125 310 H780"/>
+        <path class="wire" d="M310 185 V310"/>
+        <path class="wire" d="M655 185 V310"/>
+        ${monitor(310,248)}
+        <path class="wire" d="M655 185 H495"/>
+        <path class="wire" d="M640 310 H780"/>
+        ${lamp(720,248,ok ? .72 : 1.05,ok ? "нормально" : "перегрев",!ok)}
+        <text x="510" y="270" class="txt2">Слот в ветви лампы</text>
+      `;
+    }
+  },
+
+  {
+    id:5,
+    place:"Стадион",
+    icon:"🎸",
+    title:"Макс на стадионе",
+    text:"На стадионе к источнику напряжения 24 В подключены параллельно четыре ветви. Одна ветвь уже работает правильно и её трогать не нужно. В трёх остальных ветвях находятся приборы, для которых необходимо подобрать свои добавочные резисторы, включаемые последовательно. Данные приборов такие: звуковой усилитель рассчитан на 12 В и ток 1 А; дым-машина рассчитана на 6 В и ток 0,5 А; светодиодный прожектор рассчитан на 9 В и ток 0,3 А. Определи, какой резистор нужен для каждой ветви.",
+    explanation:"Для усилителя: Uрез = 24 − 12 = 12 В, R = 12/1 = 12 Ом. Для дым-машины: Uрез = 24 − 6 = 18 В, R = 18/0,5 = 36 Ом. Для прожектора: Uрез = 24 − 9 = 15 В, R = 15/0,3 = 50 Ом. Значит, нужны резисторы 12 Ом, 36 Ом и 50 Ом.",
+    parts:[
+      {id:"r12",label:"R 12 Ом",desc:"Для ветки усилителя",type:"res"},
+      {id:"r36",label:"R 36 Ом",desc:"Для ветки дым-машины",type:"res"},
+      {id:"r50",label:"R 50 Ом",desc:"Для ветки прожектора",type:"res"},
+      {id:"r20",label:"R 20 Ом",desc:"Лишний вариант",type:"res"},
+      {id:"wire",label:"Провод",desc:"Лишний вариант",type:"wire"}
+    ],
+    slots:[
+      {
+        id:"sound",
+        kind:"series",
+        accept:"r12",
+        hint:"r12",
+        x:265,
+        y:145,
+        w:128,
+        h:54,
+        draw:{type:"res",x:274,y:172,w:110,label:"R 12 Ом"},
+        ok:"Верно! Для усилителя нужен резистор 12 Ом.",
+        bad:"Неверно. Для усилителя сначала найди напряжение, которое должно падать на добавочном резисторе."
+      },
+      {
+        id:"smoke",
+        kind:"series",
+        accept:"r36",
+        hint:"r36",
+        x:265,
+        y:255,
+        w:128,
+        h:54,
+        draw:{type:"res",x:274,y:282,w:110,label:"R 36 Ом"},
+        ok:"Верно! Для дым-машины нужен резистор 36 Ом.",
+        bad:"Неверно. Для дым-машины нужно снять большее напряжение, чем для усилителя."
+      },
+      {
+        id:"led",
+        kind:"series",
+        accept:"r50",
+        hint:"r50",
+        x:265,
+        y:365,
+        w:128,
+        h:54,
+        draw:{type:"res",x:274,y:392,w:110,label:"R 50 Ом"},
+        ok:"Верно! Для прожектора нужен резистор 50 Ом.",
+        bad:"Неверно. Для прожектора сначала вычисли напряжение на резисторе, затем раздели на ток."
+      }
+    ],
+    scene(level){
+      return `
+        ${defs()}
+        <text x="50" y="48" class="txt">Источник 24 В: четыре параллельные ветви стадиона</text>
+        ${battery(100,270,"24В",95,445)}
+        <path class="wire" d="M125 110 H820"/>
+        <path class="wire" d="M125 430 H820"/>
+        <path class="wire" d="M500 110 V430"/>
+        <path class="wire" d="M820 110 V430"/>
+
+        <path class="wire" d="M125 172 H265"/>
+        <path class="wire" d="M393 172 H500"/>
+        ${device(640,172,"Усилитель 12 В","🔊",!!level.solvedSlots.sound)}
+        <path class="wire" d="M760 172 H820"/>
+
+        <path class="wire" d="M125 282 H265"/>
+        <path class="wire" d="M393 282 H500"/>
+        ${device(640,282,"Дым-машина 6 В","🌫️",!!level.solvedSlots.smoke,!level.solvedSlots.smoke)}
+        <path class="wire" d="M760 282 H820"/>
+
+        <path class="wire" d="M125 392 H265"/>
+        <path class="wire" d="M393 392 H500"/>
+        ${device(640,392,"Прожектор 9 В","💡",!!level.solvedSlots.led)}
+        <path class="wire" d="M760 392 H820"/>
+
+        <path class="wire" d="M500 110 H580"/>
+        ${device(640,110,"Свет 24 В","🎤",true)}
+        <path class="wire" d="M760 110 H820"/>
+      `;
+    }
+  }
+];
+
+const $ = s => document.querySelector(s);
+const state = {
+  levels:[],
+  idx:0,
+  timer:0,
+  interval:null,
+  selectedPart:null,
+  locked:false,
+  journal:[],
+  perfect:0,
+  solvedCount:0
+};
+
+function init(){
+  state.levels = LEVELS.filter(l => GAME_CONFIG.teacher.enabledLevelIds.includes(l.id)).map(cloneLevel);
+  state.idx = 0;
+  state.timer = 0;
+  state.selectedPart = null;
+  state.locked = false;
+  state.journal = [];
+  state.perfect = 0;
+  state.solvedCount = 0;
+  clearInterval(state.interval);
+  $("#overlay").classList.remove("show");
+  renderLevel();
+}
+
+function cloneLevel(l){
+  return {
+    ...l,
+    attempts:0,
+    solvedSlots:{},
+    parts:l.parts.map(p=>({...p,used:false}))
+  };
+}
+
+function current(){
+  return state.levels[state.idx];
+}
+
+function solvedAll(level){
+  return Object.keys(level.solvedSlots).length === level.slots.length;
+}
+
+function attemptsText(level){
+  const lim = GAME_CONFIG.teacher.attemptsLimit;
+  return lim === "unlimited" || lim === 0 || lim === -1 || lim === Infinity
+    ? `Ошибок: ${level.attempts} · попытки без ограничений`
+    : `Ошибок: ${level.attempts} / ${lim}`;
+}
+
+function updateFooter(){
+  const c = GAME_CONFIG.teacher;
+  $("#footerInfo").textContent =
+    `Настройки: таймер ${c.timerEnabled ? "вкл" : "выкл"}, время ${c.timePerLevel} сек., попытки ${c.attemptsLimit}, подсказка ${c.showHintButton ? "вкл" : "выкл"}.`;
+}
+
+function renderLevel(){
+  const level = current();
+  if(!level){
+    showResult();
+    return;
+  }
+
+  clearInterval(state.interval);
+  state.locked = false;
+  state.selectedPart = null;
+
+  $("#levelInfo").textContent = `Уровень ${state.idx + 1} / ${state.levels.length}`;
+  $("#progressFill").style.width = `${(state.idx / state.levels.length) * 100}%`;
+  $("#storyPlace").textContent = level.title;
+  $("#storyText").textContent = level.text;
+  $("#sceneBadge").textContent = `${level.icon} ${level.place}`;
+  $("#attemptsInfo").textContent = attemptsText(level);
+  $("#partsCount").textContent = `${level.parts.length} шт.`;
+  $("#feedback").className = "feedback";
+  $("#feedback").textContent = "Прочитай условие, сделай расчёт, затем выбери деталь и установи её в нужное место схемы.";
+  $("#nextBtn").style.display = "none";
+  $("#restartBtn").style.display = "none";
+  $("#hintBtn").style.display = GAME_CONFIG.teacher.showHintButton ? "inline-block" : "none";
+
+  renderParts(level);
+  renderScene(level);
+  updateFooter();
+  startTimer();
+}
+
+function renderParts(level){
+  const box = $("#parts");
+  box.innerHTML = "";
+
+  level.parts.forEach(p=>{
+    const el = document.createElement("div");
+    el.className = "part" + (p.used ? " used" : "") + (state.selectedPart === p.id ? " selected" : "");
+    el.dataset.id = p.id;
+    el.draggable = !p.used;
+
+    el.innerHTML = `
+      <div class="icon">${partIcon(p.type)}</div>
+      <div>
+        <div class="ptitle">${p.label}</div>
+        <div class="muted">${p.desc}</div>
+      </div>
+    `;
+
+    el.onclick = () => {
+      if (p.used || state.locked) return;
+      state.selectedPart = state.selectedPart === p.id ? null : p.id;
+      renderParts(level);
+    };
+
+    el.addEventListener("dragstart",e=>{
+      if (p.used || state.locked){
+        e.preventDefault();
+        return;
+      }
+      state.selectedPart = p.id;
+      e.dataTransfer.setData("text/plain", p.id);
+    });
+
+    box.appendChild(el);
+  });
+}
+
+function renderScene(level){
+  const svg = $("#svg");
+  svg.innerHTML = level.scene(level);
+
+  level.slots.forEach(s=>{
+    const r = document.createElementNS("http://www.w3.org/2000/svg","rect");
+    r.setAttribute("x", s.x);
+    r.setAttribute("y", s.y);
+    r.setAttribute("width", s.w);
+    r.setAttribute("height", s.h);
+    r.setAttribute("class", `slot ${s.kind}${level.solvedSlots[s.id] ? " locked" : ""}`);
+    r.dataset.slotId = s.id;
+
+    r.addEventListener("click", ()=>tryPlace(s.id, state.selectedPart));
+    r.addEventListener("dragover", e=>{
+      if(state.locked || level.solvedSlots[s.id]) return;
+      e.preventDefault();
+      r.classList.add("over");
+    });
+    r.addEventListener("dragleave", ()=>r.classList.remove("over"));
+    r.addEventListener("drop", e=>{
+      e.preventDefault();
+      r.classList.remove("over");
+      tryPlace(s.id, e.dataTransfer.getData("text/plain") || state.selectedPart);
+    });
+
+    svg.appendChild(r);
+
+    if(level.solvedSlots[s.id]){
+      drawPlaced(svg, s.draw);
+    }
+  });
+}
+
+function tryPlace(slotId, partId){
+  const level = current();
+  if(state.locked || !partId) return;
+
+  const slot = level.slots.find(s=>s.id===slotId);
+  const part = level.parts.find(p=>p.id===partId);
+
+  if(!slot || !part || part.used || level.solvedSlots[slotId]) return;
+
+  if(part.id === slot.accept){
+    level.solvedSlots[slotId] = part.id;
+    part.used = true;
+    state.selectedPart = null;
+
+    setFeedback(slot.ok, "ok");
+    flash("ok");
+    $("#attemptsInfo").textContent = attemptsText(level);
+
+    renderParts(level);
+    renderScene(level);
+
+    if(solvedAll(level)){
+      clearInterval(state.interval);
+      finishLevel(level);
+    }
+  }else{
+    if(!GAME_CONFIG.teacher.penaltyFreeMode){
+      level.attempts++;
+    }
+
+    const extra = GAME_CONFIG.teacher.showExplanationAfterError ? " " + level.explanation : "";
+    setFeedback(slot.bad + extra, "bad");
+    flash("bad");
+    $("#attemptsInfo").textContent = attemptsText(level);
+
+    const lim = GAME_CONFIG.teacher.attemptsLimit;
+    const limited = !(lim === "unlimited" || lim === 0 || lim === -1 || lim === Infinity);
+
+    if(limited && level.attempts >= lim){
+      state.locked = true;
+      showHint(true);
+      setFeedback("Попытки закончились. " + level.explanation, "warn");
+      $("#nextBtn").style.display = "inline-block";
+    }
+  }
+}
+
+function finishLevel(level){
+  const firstTry = level.attempts === 0;
+  if(firstTry) state.perfect++;
+  state.solvedCount++;
+
+  state.journal.push({
+    level:`${level.icon} ${level.place}`,
+    result:level.slots.map(s=>s.draw.label).join(" · "),
+    first:firstTry
+  });
+
+  if(state.idx === state.levels.length - 1){
+    setTimeout(showResult, GAME_CONFIG.ui.autoNextDelay);
+  }else{
+    setFeedback("Уровень пройден. Переходим дальше…", "ok");
+    setTimeout(()=>{
+      state.idx++;
+      renderLevel();
+    }, GAME_CONFIG.ui.autoNextDelay);
+  }
+}
+
+function showResult(){
+  clearInterval(state.interval);
+  $("#progressFill").style.width = "100%";
+  $("#overlay").classList.add("show");
+  $("#resText").textContent = GAME_CONFIG.teacher.finalMessage;
+  $("#st1").textContent = `${state.solvedCount} / ${state.levels.length}`;
+  $("#st2").textContent = String(state.perfect);
+  $("#st3").textContent = rank(state.perfect, state.levels.length);
+
+  const j = $("#journal");
+  j.innerHTML = "";
+  state.journal.forEach(x=>{
+    const d = document.createElement("div");
+    d.className = "jitem";
+    d.textContent = `${x.level} — ${x.result}. ${x.first ? "С первой попытки." : "Не с первой попытки."}`;
+    j.appendChild(d);
+  });
+
+  $("#restartBtn").style.display = "inline-block";
+}
+
+function rank(perfect,total){
+  if(perfect === total && total > 0) return "Мастер 🏆";
+  if(perfect >= Math.ceil(total * 0.6)) return "Электрик 🔧";
+  return "Новичок ⚡";
+}
+
+function setFeedback(text,mode=""){
+  const el = $("#feedback");
+  el.className = "feedback" + (mode ? " " + mode : "");
+  el.textContent = text;
+}
+
+function flash(type){
+  const app = $("#app");
+  app.classList.remove("flash-ok","flash-bad");
+  void app.offsetWidth;
+  app.classList.add(type === "ok" ? "flash-ok" : "flash-bad");
+  setTimeout(()=>app.classList.remove("flash-ok","flash-bad"),800);
+}
+
+function showHint(force=false){
+  if(!GAME_CONFIG.teacher.showHintButton && !force) return;
+  const level = current();
+  const ids = new Set(level.slots.filter(s=>!level.solvedSlots[s.id]).map(s=>s.hint));
+  document.querySelectorAll(".part").forEach(el=>{
+    el.classList.toggle("hint", ids.has(el.dataset.id));
+  });
+}
+
+function resetLevel(){
+  const id = current().id;
+  state.levels[state.idx] = cloneLevel(LEVELS.find(x=>x.id === id));
+  renderLevel();
+}
+
+function startTimer(){
+  const box = $("#timerBox");
+
+  if(!GAME_CONFIG.teacher.timerEnabled){
+    box.textContent = "⏱ без таймера";
+    box.classList.remove("low");
+    return;
+  }
+
+  state.timer = GAME_CONFIG.teacher.timePerLevel;
+  paintTimer();
+
+  state.interval = setInterval(()=>{
+    state.timer--;
+    paintTimer();
+
+    if(state.timer <= 0){
+      clearInterval(state.interval);
+      state.locked = true;
+      showHint(true);
+      setFeedback("Время вышло. Правильная деталь подсвечена.", "warn");
+      $("#nextBtn").style.display = "inline-block";
+    }
+  },1000);
+}
+
+function paintTimer(){
+  const m = String(Math.floor(state.timer / 60)).padStart(2,"0");
+  const s = String(Math.max(0, state.timer % 60)).padStart(2,"0");
+  $("#timerBox").textContent = `⏱ ${m}:${s}`;
+  $("#timerBox").classList.toggle("low", state.timer <= GAME_CONFIG.ui.lowTime);
+}
+
+/* ---------- drawing ---------- */
+function defs(){
+  return `
+    <defs>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="10" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+  `;
+}
+
+function battery(x,y,label,top=190,bottom=280){
+  return `
+    <line class="wire" x1="${x}" y1="${top}" x2="${x}" y2="${bottom}"/>
+    <line class="wire" x1="${x+25}" y1="${top}" x2="${x+25}" y2="${bottom}"/>
+    <text x="${x-18}" y="${top-18}" class="txt2">${label}</text>
+  `;
+}
+
+function resistor(x,y,w,label){
+  return `
+    <path d="M${x} ${y+20} H${x+10} L${x+20} ${y+5} L${x+30} ${y+35} L${x+40} ${y+5} L${x+50} ${y+35}
+             L${x+60} ${y+5} L${x+70} ${y+35} L${x+80} ${y+5} L${x+90} ${y+35} H${x+w}"
+          stroke="#fcd34d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="${x+w/2}" y="${y-6}" text-anchor="middle" class="txt2">${label}</text>
+  `;
+}
+
+function lamp(cx,cy,glow,text,smoke=false){
+  return `
+    <circle cx="${cx}" cy="${cy}" r="42" fill="rgba(253,224,71,${Math.max(.2,glow*.45)})" filter="url(#glow)"/>
+    <circle cx="${cx}" cy="${cy}" r="30" fill="#1f2937" stroke="#eaf1ff" stroke-width="4"/>
+    <path d="M${cx-12} ${cy-2} Q${cx} ${cy-16} ${cx+12} ${cy-2} Q${cx} ${cy+12} ${cx-12} ${cy-2}"
+          fill="none" stroke="#fde68a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M${cx-14} ${cy+31} H${cx+14}" stroke="#94a3b8" stroke-width="4"/>
+    <text x="${cx}" y="${cy+72}" text-anchor="middle" class="txt2">${text}</text>
+    ${smoke ? `<path d="M${cx+32} ${cy-42} C${cx+48} ${cy-58}, ${cx+40} ${cy-72}, ${cx+58} ${cy-85}" stroke="#cbd5e1" stroke-width="4" fill="none" stroke-linecap="round" opacity=".65"/>` : ""}
+  `;
+}
+
+function monitor(x,y){
+  return `
+    <rect x="${x-68}" y="${y-48}" width="136" height="88" rx="14" fill="#0f172a" stroke="#94a3b8" stroke-width="4"/>
+    <rect x="${x-48}" y="${y-28}" width="96" height="48" rx="8" fill="rgba(34,197,94,.22)" stroke="#22c55e" stroke-width="2"/>
+    <path d="M${x-28} ${y-4} H${x-10} L${x} ${y-16} L${x+18} ${y+10} H${x+34}" stroke="#86efac" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <text x="${x}" y="${y+60}" text-anchor="middle" class="txt2">Монитор 12 В</text>
+  `;
+}
+
+function device(x,y,label,emoji,on,danger=false){
+  return `
+    <rect x="${x-60}" y="${y-34}" width="120" height="68" rx="14" fill="#111827" stroke="${on ? '#60a5fa' : '#64748b'}" stroke-width="4"/>
+    <text x="${x}" y="${y+6}" text-anchor="middle" style="font-size:28px">${emoji}</text>
+    <text x="${x}" y="${y+58}" text-anchor="middle" class="txt2">${label}</text>
+    ${danger && !on ? `<path d="M${x+44} ${y-32} C${x+60} ${y-44}, ${x+53} ${y-60}, ${x+70} ${y-74}" stroke="#cbd5e1" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>` : ""}
+  `;
+}
+
+function drawPlaced(svg,d){
+  const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+  if(d.type === "res"){
+    g.innerHTML = `
+      <path d="M${d.x} ${d.y} H${d.x+10} L${d.x+20} ${d.y-15} L${d.x+30} ${d.y+15} L${d.x+40} ${d.y-15}
+               L${d.x+50} ${d.y+15} L${d.x+60} ${d.y-15} L${d.x+70} ${d.y+15} L${d.x+80} ${d.y-15}
+               L${d.x+90} ${d.y+15} H${d.x+d.w}"
+            stroke="#fde68a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="${d.x+d.w/2}" y="${d.y-26}" text-anchor="middle" class="txt2">${d.label}</text>
+    `;
+  }
+  svg.appendChild(g);
+}
+
+function partIcon(type){
+  if(type === "wire"){
+    return `<svg viewBox="0 0 52 52" width="52" height="52"><path d="M8 26 H44" stroke="#93c5fd" stroke-width="4" stroke-linecap="round"/><circle cx="8" cy="26" r="3.5" fill="#93c5fd"/><circle cx="44" cy="26" r="3.5" fill="#93c5fd"/></svg>`;
+  }
+  return `<svg viewBox="0 0 52 52" width="52" height="52"><path d="M6 26 H14 L18 18 L22 34 L26 18 L30 34 L34 18 L38 34 L42 26 H46" stroke="#fcd34d" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- buttons ---------- */
+$("#hintBtn").onclick = ()=>{
+  showHint();
+  setFeedback("Подсвечен нужный элемент для незаполненного слота.", "warn");
+};
+
+$("#resetBtn").onclick = resetLevel;
+
+$("#nextBtn").onclick = ()=>{
+  if(state.idx < state.levels.length - 1){
+    state.idx++;
+    renderLevel();
+  }else{
+    showResult();
+  }
+};
+
+$("#restartBtn").onclick = init;
+$("#overlayRestart").onclick = init;
+
+init();
+</script>
+</body>
+</html>
